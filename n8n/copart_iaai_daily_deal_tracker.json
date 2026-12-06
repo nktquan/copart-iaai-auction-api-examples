@@ -1,0 +1,93 @@
+{
+  "name": "Copart & IAAI Daily Buy-It-Now Deal Tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Daily Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/nktquan~copart-iaai-live-auction-scraper/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"mode\": \"search\",\n  \"sources\": [\"copart\", \"iaai\"],\n  \"make\": \"TOYOTA\",\n  \"model\": \"CAMRY\",\n  \"yearFrom\": 2020,\n  \"yearTo\": 2025,\n  \"state\": \"TX\",\n  \"odometerMax\": 80000,\n  \"buyNowOnly\": true,\n  \"maxItemsPerSource\": 25\n}",
+        "options": {}
+      },
+      "id": "apify-http-request",
+      "name": "Fetch Live Copart & IAAI Deals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "buy-now-cap",
+              "leftValue": "={{ $json.buy_it_now_usd }}",
+              "rightValue": 12000,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "filter-deals",
+      "name": "Filter Buy It Now <= $12,000",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Daily Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Live Copart & IAAI Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Live Copart & IAAI Deals": {
+      "main": [
+        [
+          {
+            "node": "Filter Buy It Now <= $12,000",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
